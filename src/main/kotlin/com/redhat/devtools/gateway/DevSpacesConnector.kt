@@ -16,7 +16,9 @@ import com.redhat.devtools.gateway.view.DevSpacesMainView
 import com.jetbrains.gateway.api.GatewayConnector
 import com.jetbrains.gateway.api.GatewayConnectorDocumentationPage
 import com.jetbrains.gateway.api.GatewayConnectorView
+import com.jetbrains.gateway.api.GatewayRecentConnections
 import com.jetbrains.rd.util.lifetime.Lifetime
+import java.awt.Component
 import javax.swing.Icon
 
 class DevSpacesConnector : GatewayConnector {
@@ -27,6 +29,17 @@ class DevSpacesConnector : GatewayConnector {
 
     override fun createView(lifetime: Lifetime): GatewayConnectorView {
         return DevSpacesMainView(lifetime)
+    }
+
+    /**
+     * Used in Gateway's welcome screen to render the Dev Spaces recent view.
+     *
+     * @param setContentCallback callback to set the content of the recent connections view
+     * @return the recent connections integration for DevSpaces
+     * @see createView
+     */
+    override fun getRecentConnections(setContentCallback: (Component) -> Unit): GatewayRecentConnections? {
+        return DevSpacesRecentConnections(setContentCallback)
     }
 
     override fun getActionText(): String {
