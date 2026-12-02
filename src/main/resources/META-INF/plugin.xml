@@ -10,7 +10,11 @@
     <resource-bundle>messages.DevSpacesBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.jetbrains">
+        <!-- Collection EP: both registered, no override/order. Complementary isAvailable() → exactly one listed; see DaemonConnectionFlow. -->
+        <!-- Classic tile/dialog: pre-2026.3 and Gateway -->
         <gatewayConnector implementation="com.redhat.devtools.gateway.DevSpacesConnector"/>
+        <!-- Tab-embedded wizard: IDEA 2026.3 daemon flow -->
+        <gatewayConnector implementation="com.redhat.devtools.gateway.DevSpacesDaemonFlowConnector"/>
         <gatewayConnectionProvider implementation="com.redhat.devtools.gateway.DevSpacesConnectionProvider"/>
     </extensions>
 

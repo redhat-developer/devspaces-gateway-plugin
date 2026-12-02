@@ -26,6 +26,8 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.Align
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.AlignY
+import com.intellij.ui.dsl.builder.BottomGap
+import com.intellij.ui.dsl.builder.TopGap
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
@@ -63,6 +65,10 @@ class DevSpacesServerStepView(
     private val enableNextButton: (() -> Unit)?,
     private val triggerNextAction: (() -> Unit)? = null,
 ) : DevSpacesWizardStep, Disposable {
+
+    private companion object {
+        const val AUTH_TAB_CONTENT_TOP_PADDING = 8
+    }
 
     private lateinit var allClusters: List<Cluster>
 
@@ -174,7 +180,7 @@ class DevSpacesServerStepView(
         JBUI.Panels.simplePanel(p).apply {
             isOpaque = true
             background = WelcomeScreenUIManager.getMainAssociatedComponentBackground()
-            border = JBUI.Borders.emptyTop(16)
+            border = JBUI.Borders.emptyTop(AUTH_TAB_CONTENT_TOP_PADDING)
         }
 
     private val authTabs = JBTabbedPane().apply {
@@ -223,10 +229,10 @@ class DevSpacesServerStepView(
                 cell(authTabs)
                     .align(Align.FILL)
             }
-        }
+        }.bottomGap(BottomGap.NONE)
         row {
             cell(saveConfigCheckbox)
-        }
+        }.topGap(TopGap.NONE)
     }.apply {
         isOpaque = false
         background = WelcomeScreenUIManager.getMainAssociatedComponentBackground()
@@ -235,7 +241,7 @@ class DevSpacesServerStepView(
     override val component = panel {
         row {
             label(DevSpacesBundle.message("connector.wizard_step.openshift_connection.title")).applyToComponent {
-                font = JBFont.h2().asBold()
+                font = JBFont.h3().asBold()
             }
         }
         row {

@@ -81,9 +81,6 @@ class DevSpacesRecentConnectionsTest {
             it.text == DevSpacesBundle.message("connector.recents.connect")
         }
 
-    private fun <T : Component> findComponent(root: Container, type: Class<T>): T? =
-        collectComponents(root, type).firstOrNull()
-
     private fun <T : Component> collectComponents(root: Container, type: Class<T>): List<T> =
         root.components.flatMap { child ->
             val matches = if (type.isInstance(child)) listOf(type.cast(child)) else emptyList()

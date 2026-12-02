@@ -19,6 +19,7 @@ import com.redhat.devtools.gateway.view.steps.WizardAsyncWork
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.wm.impl.welcomeScreen.WelcomeScreenUIManager
+import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.panel
@@ -26,14 +27,44 @@ import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.components.BorderLayoutPanel
 import com.jetbrains.gateway.api.GatewayUI
 import java.awt.Component
+import java.awt.Dimension
+import java.awt.Point
+import java.awt.Rectangle
 import javax.swing.JButton
+import javax.swing.JViewport
+import javax.swing.ScrollPaneConstants
+import javax.swing.Scrollable
 
-class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPanel(), Disposable {
+class DevSpacesWizardView(
+    devSpacesContext: DevSpacesContext,
+    private val isBackButtonShownOnFirstStep: Boolean = true,
+) : BorderLayoutPanel(), Disposable {
+
+    private companion object {
+        const val BUTTON_AREA_PADDING = 4
+    }
+
     private var steps = arrayListOf<DevSpacesWizardStep>()
     private var currentStep = 0
 
     private var previousButton = JButton()
     private var nextButton = JButton()
+
+    private val stepHost = ScrollableStepHost()
+
+    /**
+     * Scrolls the step area when the host is shorter than the step: the daemon flow embeds the wizard
+     * in a fixed-height tab that does not scroll, which clipped the bottom-most rows (e.g. the
+     * "Save configuration" checkbox) until the user enlarged the dialog. The navigation buttons stay
+     * pinned below, so only the step body scrolls.
+     */
+    private val stepScrollPane = JBScrollPane(stepHost).apply {
+        verticalScrollBarPolicy = ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED
+        horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        border = JBUI.Borders.empty()
+        background = WelcomeScreenUIManager.getMainAssociatedComponentBackground()
+        viewport.background = WelcomeScreenUIManager.getMainAssociatedComponentBackground()
+    }
 
     init {
         steps.add(
@@ -52,6 +83,7 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
                     Disposer.register(this, it)
                 }
         )
+        addToCenter(stepScrollPane)
         addToBottom(createButtons())
         applyStep(0)
     }
@@ -87,7 +119,7 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
             }
         }.apply {
             background = WelcomeScreenUIManager.getMainAssociatedComponentBackground()
-            border = JBUI.Borders.empty(4)
+            border = JBUI.Borders.empty(BUTTON_AREA_PADDING)
         }
     }
 
@@ -97,12 +129,11 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
         if (!step.isNavigationEnabled()) return
 
         val asyncWork = step.startAsyncNext()
-        if (asyncWork != null) {
-            runAsyncNext(asyncWork)
-            return
-        }
-        if (step.onNext()) {
-            applyStep(+1)
+        when {
+            asyncWork != null ->
+                runAsyncNext(asyncWork)
+            step.onNext() ->
+                applyStep(+1)
         }
     }
 
@@ -130,13 +161,16 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
 
     private fun applyStep(shift: Int) {
         if (currentStep !in steps.indices) return
-        remove(steps[currentStep].component)
-        updateUI()
+        stepHost.setContent(null)
 
         currentStep += shift
+        // The classic flow offers Previous on the first step to return to the welcome screen;
+        // inline flows have no welcome panel to return to, so they opt out and hide the button.
+        previousButton.isVisible = isBackButtonShownOnFirstStep || currentStep > 0
         if (currentStep !in steps.indices) return
         steps[currentStep].apply {
-            addToCenter(component)
+            stepHost.setContent(component)
+            stepScrollPane.viewport.viewPosition = Point(0, 0)
             nextButton.text = nextActionText
             previousButton.text = previousActionText
             onInit()
@@ -158,10 +192,6 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
     private fun isFirstStep(): Boolean {
         return currentStep == 0
     }
-
-    private fun isLastStep(): Boolean {
-        return currentStep == steps.size - 1
-    }
 }
 
 /**
@@ -170,3 +200,36 @@ class DevSpacesWizardView(devSpacesContext: DevSpacesContext) : BorderLayoutPane
  */
 internal fun canEnableNavigationButtons(stepCount: Int, currentStep: Int): Boolean =
     currentStep in 0 until stepCount
+
+/**
+ * Hosts the current wizard step inside the step scroll pane. Tracks the viewport width so the step
+ * fills the available width, and tracks the viewport height whenever the step fits: the step keeps
+ * filling a roomy host exactly as it did when added straight to a `BorderLayout` center, and only
+ * keeps its preferred height — scrolling — when the host is too short to show it in full.
+ */
+internal class ScrollableStepHost : BorderLayoutPanel(), Scrollable {
+
+    private companion object {
+        const val SCROLL_UNIT_INCREMENT = 16
+    }
+
+    fun setContent(content: Component?) {
+        removeAll()
+        content?.let { addToCenter(it) }
+        revalidate()
+        repaint()
+    }
+
+    override fun getPreferredScrollableViewportSize(): Dimension = preferredSize
+
+    override fun getScrollableTracksViewportWidth(): Boolean = true
+
+    override fun getScrollableTracksViewportHeight(): Boolean =
+        parent is JViewport && parent.height >= preferredSize.height
+
+    override fun getScrollableUnitIncrement(visibleRect: Rectangle, orientation: Int, direction: Int): Int =
+        JBUI.scale(SCROLL_UNIT_INCREMENT)
+
+    override fun getScrollableBlockIncrement(visibleRect: Rectangle, orientation: Int, direction: Int): Int =
+        visibleRect.height
+}
