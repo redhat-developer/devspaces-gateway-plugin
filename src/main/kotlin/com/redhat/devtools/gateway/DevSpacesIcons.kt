@@ -12,12 +12,29 @@
 package com.redhat.devtools.gateway
 
 import com.intellij.openapi.util.IconLoader
+import com.intellij.util.IconUtil
 import com.redhat.devtools.gateway.devworkspace.WorkspaceEditorKind
 import javax.swing.Icon
 
 internal object DevSpacesIcons {
 
+    private const val LIST_ICON_SIZE = 16
+    private const val LARGE_ICON_SIZE = 64
+
     internal val LOGO = IconLoader.getIcon("/icons/dev-spaces-logo.svg", javaClass)
+
+    /** Connector list icon; the welcome screen renders it at its intrinsic size. */
+    internal val LOGO_16 = scale(LOGO, LIST_ICON_SIZE)
+
+    /** Large icon for the connector's empty state. */
+    internal val LOGO_64 = scale(LOGO, LARGE_ICON_SIZE)
+
+    /**
+     * Scales [icon] to [size] pixels. Deriving both variants from the single SVG keeps the
+     * artwork in one place; the platform caches the source raster at 2x for crisp output.
+     */
+    private fun scale(icon: Icon, size: Int): Icon =
+        IconUtil.scale(icon, null, size.toFloat() / icon.iconWidth)
 
     private val WORKSPACE_STARTING = IconLoader.getIcon("/icons/starting.svg", javaClass)
     private val WORKSPACE_STARTED = IconLoader.getIcon("/icons/started.svg", javaClass)
