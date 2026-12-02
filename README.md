@@ -125,6 +125,13 @@ To check the plugin compatibility against the Gateway versions defined in the [g
 ./gradlew runPluginVerifier
 ```
 
+### Run in a specific IDE
+The plugin is compiled against the oldest supported platform (`platformVersion` in [gradle.properties](./gradle.properties)). To run it in another IDE — for example to test it in a newer IntelliJ IDEA — pass the version to the `runIdeIdea` task; the compile target stays untouched:
+
+```console
+./gradlew runIdeIdea -PideaRunVersion=2026.3
+```
+
 ### Troubleshooting
 1. To check the state of the port forwarding:
 ```console

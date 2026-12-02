@@ -21,22 +21,31 @@ import com.jetbrains.rd.util.lifetime.Lifetime
 import java.awt.Component
 import javax.swing.Icon
 
-class DevSpacesConnector : GatewayConnector {
+open class DevSpacesConnector : GatewayConnector {
     override fun getConnectorId() = "devspaces.gateway.connector"
 
     override val icon: Icon
         get() = DevSpacesIcons.LOGO
 
+    /**
+     * Used in Gateway to render welcome screen. Not used in IDEA 2026.3+ (see [getRecentConnections]).
+     *
+     * @param lifetime lifetime bound to the Gateway view; disposed when the window closes
+     * @return the view displaying the DevSpaces welcome screen
+     * @see getRecentConnections
+     * @see isAvailable
+     */
     override fun createView(lifetime: Lifetime): GatewayConnectorView {
         return DevSpacesMainView(lifetime)
     }
 
     /**
-     * Used in Gateway's welcome screen to render the Dev Spaces recent view.
+     * Used in IDEA 2026.3+ to render recent view (not [createView]).
      *
      * @param setContentCallback callback to set the content of the recent connections view
      * @return the recent connections integration for DevSpaces
      * @see createView
+     * @see isAvailable
      */
     override fun getRecentConnections(setContentCallback: (Component) -> Unit): GatewayRecentConnections? {
         return DevSpacesRecentConnections(setContentCallback)
@@ -50,13 +59,20 @@ class DevSpacesConnector : GatewayConnector {
         return DevSpacesBundle.message("connector.description")
     }
 
-    override fun getDocumentationAction() = GatewayConnectorDocumentationPage(DEVSPACES_DOC_LINK)
+    override fun getDocumentationAction(): GatewayConnectorDocumentationPage {
+        return GatewayConnectorDocumentationPage(DEVSPACES_DOC_LINK)
+    }
 
     override fun getTitle(): String {
         return DevSpacesBundle.message("connector.title")
     }
 
+    /**
+     * Keeps the tile-and-dialog presentation out of IDEA 2026.3's daemon flow, where
+     * [DevSpacesDaemonFlowConnector] provides the tab-embedded wizard instead. Both connectors derive from
+     * the same availability check, so exactly one is listed by the platform.
+     */
     override fun isAvailable(): Boolean {
-        return true
+        return !DaemonConnectionFlow.isActive()
     }
 }

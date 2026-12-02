@@ -469,7 +469,12 @@ intellijPlatformTesting {
         // Visible next to runIde under "intellij platform" in the Gradle tool window
         register("runIdeIdea") {
             type = IntelliJPlatformType.IntellijIdeaUltimate
-            version = providers.gradleProperty("platformVersion")
+
+            // The IDE the plugin runs in is decoupled from the compile target (platformVersion),
+            // so the plugin can be tested in newer IDEs while compiling against the oldest
+            // supported platform, e.g.: ./gradlew runIdeIdea -PideaRunVersion=2026.3
+            version = providers.gradleProperty("ideaRunVersion")
+                .orElse(providers.gradleProperty("platformVersion"))
 
             plugins {
                 bundledPlugin("com.jetbrains.gateway")

@@ -19,13 +19,16 @@ import com.jetbrains.gateway.api.GatewayConnectorView
 import com.jetbrains.rd.util.lifetime.Lifetime
 import javax.swing.JComponent
 
-class DevSpacesMainView(lifetime: Lifetime) : GatewayConnectorView {
+class DevSpacesMainView(
+    lifetime: Lifetime,
+    isBackButtonShownOnFirstStep: Boolean = true,
+) : GatewayConnectorView {
 
-    private val wizardView = DevSpacesWizardView(DevSpacesContext()).also {
+    private val wizardView = DevSpacesWizardView(DevSpacesContext(), isBackButtonShownOnFirstStep).also {
         lifetime.onTermination { Disposer.dispose(it) }
     }
 
     override val component: JComponent = Wrapper(wizardView).apply {
-        border = JBUI.Borders.empty(10, 20, 6, 20)
+        border = JBUI.Borders.empty(6, 20, 6, 20)
     }
 }

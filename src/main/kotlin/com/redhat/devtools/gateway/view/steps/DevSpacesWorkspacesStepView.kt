@@ -73,7 +73,7 @@ class DevSpacesWorkspacesStepView(
     override val component = panel {
         row {
             label(DevSpacesBundle.message("connector.wizard_step.remote_server_connection.title")).applyToComponent {
-                font = JBFont.h2().asBold()
+                font = JBFont.h3().asBold()
             }
         }
 
