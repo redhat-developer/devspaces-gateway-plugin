@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [0.0.22] - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- fix: now works in IDEA 2026.3, new "Connect to Remote" flow ([CRW-14197](https://redhat.atlassian.net/browse/CRW-14197)) by @adietish in https://github.com/redhat-developer/devspaces-gateway-plugin/pull/418
+- fix: remote IDE now reconnects loss of connection (network/vpn stop, server process/workspace/pod restart) ([CRW-13910](https://redhat.atlassian.net/browse/CRW-13910)) by @adietish in https://github.com/redhat-developer/devspaces-gateway-plugin/pull/397
+
+### ⬆️ Dependency Updates
+
+- build(deps): Bump com.nimbusds:oauth2-oidc-sdk from 11.38.2 to 11.39 by @dependabot[bot] in https://github.com/redhat-developer/devspaces-gateway-plugin/pull/408
+- build(deps): Bump org.jetbrains.qodana from 2026.2.0 to 2026.2.2 by @dependabot[bot] in https://github.com/redhat-developer/devspaces-gateway-plugin/pull/409
+- build(deps): Bump mockk from 1.14.11 to 1.14.12 by @dependabot[bot] in https://github.com/redhat-developer/devspaces-gateway-plugin/pull/406
+
 ## [0.0.21] - 2026-11-23
 
 ℹ️  Passed test output is hidden.
@@ -397,7 +410,8 @@
 - @azatsarynnyy
 - @tolusha
 
-[Unreleased]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.21...HEAD
+[Unreleased]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.22...HEAD
+[0.0.22]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.21...0.0.22
 [0.0.21]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.20...0.0.21
 [0.0.20]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.19...0.0.20
 [0.0.19]: https://github.com/redhat-developer/devspaces-gateway-plugin/compare/0.0.18...0.0.19
