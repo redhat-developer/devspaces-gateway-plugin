@@ -103,6 +103,10 @@ dependencies {
 
     // JSON serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.kotlinxSerialization.get()}")
+
+    // CRW-15487: SLF4J backend so the proxy wire harness surfaces client-java's WebSocket
+    // failure logs instead of dropping them on the SLF4J no-op.
+    testRuntimeOnly("org.slf4j:slf4j-simple:2.0.16")
 }
 
 // Configure IntelliJ Platform Gradle Plugin - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-extension.html
@@ -368,6 +372,21 @@ tasks {
             txt.required.set(false)
             sarif.required.set(false)
             md.required.set(false)
+        }
+    }
+
+    // CRW-15487: standalone probe of exec/port-forward WebSockets through an HTTP proxy.
+    // Runs ProxyWireHarness on the test classpath; settings arrive as -Pharness.* properties.
+    // -Pharness.pingSeconds selects the client's WebSocket ping interval (0 = pre-fix behavior).
+    register<JavaExec>("proxyWireHarness") {
+        group = "verification"
+        description = "CRW-15487: probes exec and port-forward WebSockets through an HTTP proxy."
+        mainClass = "com.redhat.devtools.gateway.proxytest.ProxyWireHarnessKt"
+        classpath = sourceSets["test"].runtimeClasspath
+        project.properties.forEach { (name, value) ->
+            if (name.startsWith("harness.")) {
+                systemProperty(name, value.toString())
+            }
         }
     }
 

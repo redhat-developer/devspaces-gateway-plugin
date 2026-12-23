@@ -8,8 +8,10 @@
  */
 package com.redhat.devtools.gateway.openshift
 
+import com.redhat.devtools.gateway.auth.tls.SslContextFactory
 import com.redhat.devtools.gateway.auth.tls.TlsTestCertificates
 import com.redhat.devtools.gateway.openshift.apiclient.ApiClientUtils
+import com.redhat.devtools.gateway.openshift.apiclient.TokenClientBuilder
 import io.kubernetes.client.openapi.ApiClient
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -44,5 +46,23 @@ class ApiClientUtilsTest {
         assertThat(execClient).isNotNull
         assertThat(execClient.httpClient.sslSocketFactory)
             .isSameAs(client.httpClient.sslSocketFactory)
+    }
+
+    @Test
+    fun `cloneForExec zeroes the WebSocket ping inherited from the base client`() {
+        // given: the wizard-path base client pings at the CRW-15487 interval
+        val base = TokenClientBuilder(
+            server = "https://api.example.com:6443",
+            token = "test-token", // notsecret
+            tlsContext = SslContextFactory.insecure(),
+        ).build()
+        assertThat(base.httpClient.pingIntervalMillis).isEqualTo(20_000)
+
+        // when
+        val execClient = ApiClientUtils.cloneForExec(base)
+
+        // then: execs are short-lived and must not ping - a ping would also fail the
+        // exec WebSocket when a pong is late (OkHttp treats the interval as a pong deadline)
+        assertThat(execClient.httpClient.pingIntervalMillis).isEqualTo(0)
     }
 }
