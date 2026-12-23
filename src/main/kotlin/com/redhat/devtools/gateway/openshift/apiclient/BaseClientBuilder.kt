@@ -34,6 +34,21 @@ interface OpenShiftClientBuilder {
  * Provides shared read timeout, HTTP client creation, and URL normalization.
  */
 abstract class BaseClientBuilder : OpenShiftClientBuilder {
+    companion object {
+        /**
+         * WebSocket ping interval of the built clients. Long-lived WebSockets (the port-forward to
+         * the workspace) must move periodic wire traffic: pre-authenticating corporate proxies
+         * abort CONNECT tunnels that transfer nothing for their idle window — 30s by default
+         * (CRW-15487). A ping travels as plain TLS bytes through every hop and resets each hop's
+         * idle timer; 20s keeps a margin below the shortest common window.
+         *
+         * Trade-off: the interval doubles as a pong deadline — a WebSocket whose pong is late is
+         * torn down by OkHttp, and the port-forward re-dials it. That trades a rare slow-link
+         * reconnect for certain detection of tunnels killed by a proxy or a lost cluster.
+         */
+        protected const val WS_PING_INTERVAL_SECONDS: Long = 20
+    }
+
     private var readTimeoutSeconds: Long = 0
 
     override fun readTimeout(timeout: Long, unit: TimeUnit): OpenShiftClientBuilder {
@@ -65,6 +80,7 @@ abstract class BaseClientBuilder : OpenShiftClientBuilder {
                 .readTimeout(DEFAULT_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .writeTimeout(DEFAULT_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .callTimeout(DEFAULT_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .pingInterval(WS_PING_INTERVAL_SECONDS, TimeUnit.SECONDS)
                 .protocols(listOf(Protocol.HTTP_1_1))
         ).build()
 }

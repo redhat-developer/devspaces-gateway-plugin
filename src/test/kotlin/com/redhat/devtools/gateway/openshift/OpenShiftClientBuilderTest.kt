@@ -38,6 +38,22 @@ class OpenShiftClientBuilderTest {
 
     private val testClientKeyPem = TlsTestCertificates.CLIENT_KEY_PEM
 
+    /** Merged-kubeconfig fixture: context/cluster/user maps, kept shallow for readability. */
+    private val testContext = mapOf(
+        "name" to "test-context",
+        "context" to mapOf("cluster" to "test-cluster", "user" to "test-user"),
+    )
+
+    private val testCluster = mapOf(
+        "name" to "test-cluster",
+        "cluster" to mapOf("server" to "https://merged.example.com:6443"),
+    )
+
+    private val testUser = mapOf(
+        "name" to "test-user",
+        "user" to mapOf("token" to "merged-token"), // notsecret
+    )
+
     @AfterEach
     fun tearDown() {
         unmockkAll()
@@ -88,6 +104,18 @@ class OpenShiftClientBuilderTest {
     }
 
     @Test
+    fun `TokenClientBuilder pings WebSocket below common proxy idle windows`() {
+        val client = TokenClientBuilder(
+            server = "https://api.example.com:6443",
+            token = "test-token", // notsecret
+            tlsContext = tlsContext,
+        ).build()
+
+        // CRW-15487: px & co. abort tunnels idle for ~30s; the 20s ping keeps them alive
+        assertThat(client.httpClient.pingIntervalMillis).isEqualTo(20_000)
+    }
+
+    @Test
     fun `TokenClientBuilder rejects empty token`() {
         assertThatThrownBy {
             TokenClientBuilder("https://api.example.com:6443", "", tlsContext)
@@ -126,27 +154,9 @@ class OpenShiftClientBuilderTest {
         val configUtils = mockk<KubeConfigUtils>()
         val configPath = mockk<Path>()
         val kubeConfig = KubeConfig(
-            arrayListOf(
-                mapOf(
-                    "name" to "test-context",
-                    "context" to mapOf(
-                        "cluster" to "test-cluster",
-                        "user" to "test-user",
-                    ),
-                ),
-            ),
-            arrayListOf(
-                mapOf(
-                    "name" to "test-cluster",
-                    "cluster" to mapOf("server" to "https://merged.example.com:6443"),
-                ),
-            ),
-            arrayListOf(
-                mapOf(
-                    "name" to "test-user",
-                    "user" to mapOf("token" to "merged-token"), // notsecret
-                ),
-            ),
+            arrayListOf(testContext),
+            arrayListOf(testCluster),
+            arrayListOf(testUser),
         )
         kubeConfig.setContext("test-context")
 
@@ -158,5 +168,7 @@ class OpenShiftClientBuilderTest {
         val client = LinkClientBuilder(configUtils).build()
 
         assertThat(client.basePath).isEqualTo("https://merged.example.com:6443")
+        // client-java's ClientBuilder defaults to a 60s ping - above common proxy idle windows
+        assertThat(client.httpClient.pingIntervalMillis).isEqualTo(20_000)
     }
 }
